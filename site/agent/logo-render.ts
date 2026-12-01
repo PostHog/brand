@@ -105,3 +105,78 @@ export function logoPng(file: LogoFile): Promise<Buffer> {
   // would otherwise leave a transparent hairline at the edges.
   return rasterizeSvg(logoSvg(file), logoPngSize(file), file.plate ? PLATE_COLOR : undefined)
 }
+
+// ---- The favicon (src/favicon-files.ts) ---------------------------------------------------
+
+/** The favicon's square canvas: the logomark with this much of its width again around it. */
+export const FAVICON_PAD = 0.28
+
+/**
+ * The adaptive favicon: the full-color logomark, swapped for the white one when the browser is
+ * in dark mode (an SVG favicon can carry its own `prefers-color-scheme` query). The white mark
+ * rather than a recolored face, per the logo guidelines.
+ */
+export function adaptiveFaviconSvg(pad: number = FAVICON_PAD): string {
+  const { x, y, width, height } = canvasBox("logomark", { pad })
+  const viewBox = [x, y, width, height].map(round).join(" ")
+  const light = LOGO_BODY.logomark.gradient
+  const dark = LOGO_BODY.logomark.mono.replaceAll("currentColor", "#fff")
+  const style =
+    "<style>.dark{display:none}@media (prefers-color-scheme:dark){.light{display:none}.dark{display:inline}}</style>"
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${round(width)}" height="${round(height)}">${style}<g class="light">${light}</g><g class="dark">${dark}</g></svg>`
+}
+
+/** A square PNG of the full-color logomark, `pad` around it, optionally on a `bg` plate. */
+export function logomarkPng(
+  size: number,
+  { pad = FAVICON_PAD, bg }: { pad?: number; bg?: string } = {},
+): Promise<Buffer> {
+  const svg = logoArtSvg({ layout: "logomark", variant: "gradient" }, { pad })
+  return rasterizeSvg(svg, { width: size, height: size }, bg)
+}
+
+/**
+ * Packs PNGs into a classic `.ico`. Windows and legacy crawlers still ask for one, and an ICO
+ * may embed PNG frames verbatim (Vista+), so this is just a header plus a directory entry per
+ * size, with no BMP re-encoding.
+ */
+export function ico(frames: { size: number; png: Buffer }[]): Buffer {
+  const header = Buffer.alloc(6)
+  header.writeUInt16LE(0, 0) // reserved
+  header.writeUInt16LE(1, 2) // type: icon
+  header.writeUInt16LE(frames.length, 4)
+
+  let offset = 6 + frames.length * 16
+  const dir: Buffer[] = []
+  for (const { size, png } of frames) {
+    const entry = Buffer.alloc(16)
+    entry.writeUInt8(size >= 256 ? 0 : size, 0) // 0 means 256
+    entry.writeUInt8(size >= 256 ? 0 : size, 1)
+    entry.writeUInt8(0, 2) // palette size
+    entry.writeUInt8(0, 3) // reserved
+    entry.writeUInt16LE(1, 4) // color planes
+    entry.writeUInt16LE(32, 6) // bits per pixel
+    entry.writeUInt32LE(png.length, 8)
+    entry.writeUInt32LE(offset, 12)
+    dir.push(entry)
+    offset += png.length
+  }
+  return Buffer.concat([header, ...dir, ...frames.map((f) => f.png)])
+}
+
+/** The full-color ICO at 16, 32 and 48 px (an ICO can't follow dark mode). */
+export async function faviconIco(): Promise<Buffer> {
+  return ico(
+    await Promise.all(
+      [16, 32, 48].map(async (size) => ({ size, png: await logomarkPng(size, { pad: 0.16 }) })),
+    ),
+  )
+}
+
+/**
+ * A 180 px Apple touch icon on an opaque `bg`: iOS composites transparency on black, and
+ * rounds the corners, hence the wider padding.
+ */
+export function appleTouchIcon(bg: string): Promise<Buffer> {
+  return logomarkPng(180, { pad: 0.42, bg })
+}

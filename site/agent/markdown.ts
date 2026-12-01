@@ -150,6 +150,11 @@ const SECTION_VARS: Record<string, (catalog: Catalog) => Vars> = {
         logo.jsx ? code(logo.jsx) : "None (the padding is only in the file)",
       ]),
     ),
+    favicon: table(
+      ["File", "What it's for"],
+      catalog.favicon.files.map((file) => [link(file.title, file.url), file.note]),
+    ),
+    faviconHtml: catalog.favicon.html,
   }),
   "/fonts": (catalog) => ({
     faces: table(

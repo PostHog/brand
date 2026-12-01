@@ -206,8 +206,9 @@ the build runs the `.ts` scripts in `scripts/` directly through Node's native TS
 type-stripping, which is only on-by-default from Node 22.18/23.6 — older Node throws
 `ERR_UNKNOWN_FILE_EXTENSION` on `codegen.ts`.
 
-**Icons + social card**: `site/scripts/gen-brand-icons.ts` (`pnpm gen:site-icons`) rasterizes
-the favicon set (`favicon.svg`/`.ico`/`-96x96.png`, `apple-touch-icon`, the manifest's
+**Icons + social card**: `site/scripts/gen-brand-icons.ts` (`pnpm gen:site-icons`) writes the
+adaptive `favicon.svg` (light/dark, the published `/logo/posthog-favicon.svg`) and rasterizes
+the rest of the favicon set (`favicon.svg`/`.ico`/`-96x96.png`, `apple-touch-icon`, the manifest's
 `icon-{192,512}` + maskable) **from the repo's own sources** — the `<Logo>` geometry in
 `src/logo/geometry.ts` — through the same renderer as the published `/logo/*` files
 (`site/agent/logo-render.ts`, `logoArtSvg` + `rasterizeSvg`). Output is committed to `site/public/` (not built on deploy: it changes ~never, and the dev server needs it). The social card `site/public/og.png` (also the README banner) is NOT generated: it
@@ -239,7 +240,11 @@ page's head carries `<link rel="alternate" type="text/markdown">` to its markdow
 **Agents** (`site/agent-plugin.ts`, `site/agent/`): the build also publishes, from one
 catalog (`agent/data.ts`, read straight from the package's built `dist/` leaf modules):
 every asset as a static file at a stable, unhashed URL — `/hoggies/<slug>[-<variant>].svg|png`,
-`/crests/<slug>[-mini].svg|png`, `/logo/<id>.svg|png` (rendered by `agent/logo-render.ts` from
+`/crests/<slug>[-mini].svg|png`, the favicon kit (`/logo/posthog-favicon.svg|ico`,
+`/logo/posthog-apple-touch-icon.png`, from `site/src/favicon-files.ts`; the SVG follows dark mode
+with an embedded `prefers-color-scheme` query, swapping in the white logomark rather than
+recoloring the face; the Logo page's Favicon section shows and serves it, and the site's own
+`public/favicon.svg` is the same file), `/logo/<id>.svg|png` (rendered by `agent/logo-render.ts` from
 `src/logo/geometry.ts`; the file set is `site/src/logo-files.ts`, which the Logo page's presets
 also render from; its ids are promised-stable public URLs, pinned by `tests/logo-files.test.ts`,
 so add files rather than rename them; the full-color and print ones also come `-on-white`, a white

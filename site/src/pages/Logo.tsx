@@ -3,11 +3,12 @@ import type { LogoLayout, LogomarkHandle } from "@posthog/brand/logo"
 import type { ReactNode } from "react"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { LICENSE_URL, LOGO_GUIDELINES_ANCHOR } from "../agent-paths.ts"
+import { LICENSE_URL, LOGO_GUIDELINES_ANCHOR, SITE_URL } from "../agent-paths.ts"
 import { Callout } from "../components/Callout.tsx"
 import { CodeBlock } from "../components/CodeBlock.tsx"
 import { CopyFlash } from "../components/CopyFlash.tsx"
-import { DownloadLinks } from "../components/DownloadLinks.tsx"
+import { DownloadLinks, FileRows } from "../components/DownloadLinks.tsx"
+import { FAVICON_FILES, faviconHtml, faviconPath } from "../favicon-files.ts"
 import { useAssetCopy } from "../components/CopyMenu.tsx"
 import { PageHeader } from "../components/PageHeader.tsx"
 import {
@@ -268,6 +269,58 @@ function PresetCard({ preset, hint }: { preset: LogoPreset; hint?: boolean }) {
         <DownloadLinks asset={{ type: "logo", slug: file.id }} compact />
       </div>
     </div>
+  )
+}
+
+// ---- Favicon ------------------------------------------------------------------------------
+
+/** A browser tab strip in light or dark mode, with the favicon the SVG shows there. */
+function BrowserTab({ dark }: { dark?: boolean }) {
+  return (
+    <div className={`tab-strip${dark ? " dark" : ""}`}>
+      <span className="tab">
+        {dark ? (
+          <Logo.Logomark variant="mono" color="#fff" size={16} />
+        ) : (
+          <Logo.Logomark size={16} />
+        )}
+        <span className="tab-title">PostHog</span>
+        <span className="tab-close" aria-hidden="true">
+          ×
+        </span>
+      </span>
+      <span className="tab-mode">{dark ? "Dark mode" : "Light mode"}</span>
+    </div>
+  )
+}
+
+/** The favicon for PostHog's own sites and apps: how it looks in a tab, its files, its tags. */
+function FaviconSection() {
+  return (
+    <>
+      <p className="section-lede">
+        For PostHog's own sites and apps. The SVG switches to the white logomark in dark mode.
+      </p>
+      <div className="favicon">
+        <div className="card favicon-card">
+          <div className="tab-strips" aria-label="The favicon in a light and a dark browser tab">
+            <BrowserTab />
+            <BrowserTab dark />
+          </div>
+          <FileRows
+            asset={{ type: "logo", slug: "posthog-favicon" }}
+            files={FAVICON_FILES.map((file) => ({
+              label: file.format.toUpperCase(),
+              name: file.title,
+              path: faviconPath(file),
+              fileName: `${file.id}.${file.format}`,
+              format: `favicon ${file.format}`,
+            }))}
+          />
+        </div>
+        <CodeBlock slug="logo-favicon-html" code={faviconHtml(SITE_URL)} />
+      </div>
+    </>
   )
 }
 
@@ -698,6 +751,11 @@ export function LogoPage() {
             <PresetCard key={preset.file.id} preset={preset} hint={i === 0} />
           ))}
         </div>
+      </section>
+
+      <section className="section">
+        <h2>Favicon</h2>
+        <FaviconSection />
       </section>
 
       <section className="section">

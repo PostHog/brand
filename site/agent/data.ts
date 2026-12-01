@@ -53,11 +53,26 @@ import {
   marketingAssetFiles,
 } from "../src/marketing-assets.ts"
 import { hoggieFamilies, hoggieJsx } from "../src/hoggie-families.ts"
+import {
+  FAVICON_FILES,
+  type FaviconFile,
+  type FaviconFormat,
+  faviconHtml,
+  faviconPath,
+} from "../src/favicon-files.ts"
 import { LOGO_FILES, LOGO_PRESETS, type LogoFile } from "../src/logo-files.ts"
 import { earliestSince } from "../src/release.ts"
 import { PAGES, SITE_NAME, SITE_URL } from "../src/seo.ts"
 import { BADGE_PNG_SIZE, badgePng, badgeSvg } from "./badge-render.ts"
-import { logoPng, logoPngSize, logoSvg } from "./logo-render.ts"
+import { PLATE_COLOR } from "../src/svg-export.ts"
+import {
+  adaptiveFaviconSvg,
+  appleTouchIcon,
+  faviconIco,
+  logoPng,
+  logoPngSize,
+  logoSvg,
+} from "./logo-render.ts"
 
 // ---- Catalog shape (public: this is /catalog.json) ----------------------------------------
 
@@ -114,6 +129,14 @@ export interface CatalogLogo {
   preset?: { name: string; when: string }
   /** The logo usage guidelines this file may be used under (not PolyForm Strict). */
   guidelines: string
+}
+
+/** One of the favicon files (see src/favicon-files.ts), for PostHog's own sites and apps. */
+export interface CatalogFavicon {
+  title: string
+  format: FaviconFormat
+  url: string
+  note: string
 }
 
 /** A "Built with PostHog" badge for other sites to embed (see src/badge-files.ts). */
@@ -210,6 +233,8 @@ export interface Catalog {
     logoGuidelines: string
   }
   logos: CatalogLogo[]
+  /** The favicon: its files and the `<head>` tags that use them. */
+  favicon: { files: CatalogFavicon[]; html: string; guidelines: string }
   badges: CatalogBadge[]
   marketingAssets: CatalogMarketingAsset[]
   hoggies: CatalogAsset[]
@@ -394,6 +419,28 @@ function logos(files: Map<string, AgentFile>): CatalogLogo[] {
   })
 }
 
+const FAVICON_CONTENT: Record<
+  FaviconFormat,
+  { type: string; read: () => Promise<Buffer> | string }
+> = {
+  svg: { type: SVG, read: () => adaptiveFaviconSvg() },
+  ico: { type: "image/x-icon", read: faviconIco },
+  png: { type: PNG, read: () => appleTouchIcon(PLATE_COLOR) },
+}
+
+function favicon(files: Map<string, AgentFile>): Catalog["favicon"] {
+  return {
+    files: FAVICON_FILES.map((file: FaviconFile) => {
+      const path = faviconPath(file)
+      const { type, read } = FAVICON_CONTENT[file.format]
+      files.set(path, { contentType: type, read })
+      return { title: file.title, format: file.format, url: absoluteUrl(path), note: file.note }
+    }),
+    html: faviconHtml(SITE_URL),
+    guidelines: LOGO_GUIDELINES_URL,
+  }
+}
+
 function badges(files: Map<string, AgentFile>): CatalogBadge[] {
   return BADGES.map((badge) => {
     const svgPath = assetFilePath({ type: "badge", slug: badge.id }, "svg")
@@ -523,6 +570,7 @@ async function build(): Promise<AgentData> {
     },
     license: { summary: LICENSE_SUMMARY, url: LICENSE_URL, logoGuidelines: LOGO_GUIDELINES_URL },
     logos: logos(files),
+    favicon: favicon(files),
     badges: badges(files),
     marketingAssets: marketingAssets(),
     hoggies: await hoggies(files),

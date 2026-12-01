@@ -1188,6 +1188,90 @@ button.asset:hover .asset-img.loaded {
   color: var(--text);
   transform: translateY(1px);
 }
+/* Favicon: light and dark browser tabs showing what the adaptive SVG draws, its files, and
+   the <head> tags beside them. */
+.favicon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .favicon {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.favicon-card {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 12px;
+}
+.favicon-card .file-links {
+  padding: 10px 6px 0;
+}
+.tab-strips {
+  display: grid;
+  gap: 6px;
+}
+.tab-strip {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+  padding: 0 12px 0 10px;
+  border-radius: 6px;
+  background: #dfe1da;
+}
+.tab-strip.dark {
+  background: #1d1f27;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: min(200px, 70%);
+  padding: 8px 10px;
+  border-radius: 8px 8px 0 0;
+  background: #fff;
+  color: #23251d;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tab-strip.dark .tab {
+  background: #2f313a;
+  color: #e5e7e0;
+}
+.tab svg {
+  flex: none;
+}
+.tab-title {
+  flex: 1;
+}
+.tab-close {
+  color: #9a9c93;
+  font-size: 14px;
+  line-height: 1;
+}
+.tab-mode {
+  align-self: center;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.tab-strip.dark .tab-mode {
+  color: #9a9c93;
+}
+/* Long one-line tags: wrap them clear of the Copy button, like the badges' snippets. */
+.favicon .code pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-right: 56px;
+}
+.file-name {
+  min-width: 108px;
+  color: var(--text-muted);
+}
 .badge-body .download-links .btn {
   padding: 1px 9px;
   font-size: 12px;
