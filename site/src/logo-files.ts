@@ -138,6 +138,18 @@ export const LOGO_FILES: readonly LogoFile[] = [
   ),
 ]
 
+/** The `-on-white` version of `file`, if it has one (only the colored logos do). */
+export function onWhiteFile(file: LogoFile): LogoFile | undefined {
+  if (file.plate) return undefined
+  return LOGO_FILES.find(
+    (f) =>
+      f.plate &&
+      f.layout === file.layout &&
+      f.treatment === file.treatment &&
+      f.frame === file.frame,
+  )
+}
+
 /** One of the handbook's approved logo versions, pointing at its file. */
 export interface LogoPreset {
   name: string

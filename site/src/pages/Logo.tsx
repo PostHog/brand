@@ -18,6 +18,7 @@ import {
   LOGO_PRESETS,
   LOGO_USAGE_GUIDELINES,
   logoProps,
+  onWhiteFile,
   PLATE_TREATMENTS,
   type LogoFile,
   type LogoPreset,
@@ -199,14 +200,52 @@ function LogoForFile({ file, size }: { file: LogoFile; size: number }) {
   return <Logo {...props} layout={layout} />
 }
 
+/**
+ * How much smaller a tight preset draws on white, so the plate and its clear space fit the
+ * card's stage. A framed one keeps its size: the plate only fills the frame.
+ */
+const PLATE_PREVIEW_SCALE = 0.75
+
+/**
+ * The card's background switch: two swatches, the checkerboard for none and white for the
+ * `-on-white` file.
+ */
+function BackgroundSwitch({
+  white,
+  onChange,
+}: {
+  white: boolean
+  onChange: (white: boolean) => void
+}) {
+  return (
+    <div className="bg-switch" role="group" aria-label="Background">
+      {[false, true].map((value) => (
+        <button
+          key={String(value)}
+          type="button"
+          className={`bg-swatch ${value ? "white" : "clear"}`}
+          aria-pressed={white === value}
+          title={value ? "On a white background" : "No background"}
+          onClick={() => onChange(value)}
+        />
+      ))}
+    </div>
+  )
+}
+
 /** A preset: the copyable logo, its name, and when to use it. */
 function PresetCard({ preset, hint }: { preset: LogoPreset; hint?: boolean }) {
-  const { name, when, file, size } = preset
+  const { name, when } = preset
+  const whiteFile = onWhiteFile(preset.file)
+  const [white, setWhite] = useState(false)
+  const file = white && whiteFile ? whiteFile : preset.file
+  const size = file.plate && !file.frame ? preset.size * PLATE_PREVIEW_SCALE : preset.size
   const exp = useLogoExport({
     frame: file.frame,
     plate: file.plate,
     fileName: file.id,
     usage: file.jsx,
+    measureKey: String(size),
   })
   return (
     <div className="card preset">
@@ -221,9 +260,12 @@ function PresetCard({ preset, hint }: { preset: LogoPreset; hint?: boolean }) {
         <LogoForFile file={file} size={size} />
       </CopyStage>
       <div className="preset-body">
-        <h3>{name}</h3>
+        <div className="preset-head">
+          <h3>{name}</h3>
+          {whiteFile ? <BackgroundSwitch white={white} onChange={setWhite} /> : null}
+        </div>
         <p>{when}</p>
-        <DownloadLinks asset={{ type: "logo", slug: file.id }} />
+        <DownloadLinks asset={{ type: "logo", slug: file.id }} compact />
       </div>
     </div>
   )
@@ -647,10 +689,9 @@ export function LogoPage() {
       <section className="section">
         <h2>Presets</h2>
         <p className="section-lede">
-          The SVG and PNG links never change, so you can link to them or send them to a vendor. Need
-          a white background? The full-color and print logos also come on white: add{" "}
-          <code>-on-white</code> to the link, as in{" "}
-          <a href="/logo/posthog-logo-on-white.png">posthog-logo-on-white.png</a>.
+          The download and copy links never change, so you can link to them or send them to a
+          vendor. The colored logos also come on a white background: pick the white swatch on the
+          card.
         </p>
         <div className="grid grid-presets">
           {LOGO_PRESETS.map((preset, i) => (
