@@ -108,8 +108,12 @@ export function logoPng(file: LogoFile): Promise<Buffer> {
 
 // ---- The favicon (src/favicon-files.ts) ---------------------------------------------------
 
-/** The favicon's square canvas: the logomark with this much of its width again around it. */
-export const FAVICON_PAD = 0.28
+/**
+ * The favicon's square canvas: the logomark with this much of its width again around it. Barely
+ * any: the mark is nearly twice as wide as it is tall, so in a square tab icon its width is the
+ * limit, and other sites' icons fill all 16 px. A hairline keeps its edge off the tab's.
+ */
+export const FAVICON_PAD = 0.04
 
 /**
  * The adaptive favicon: the full-color logomark, swapped for the white one when the browser is
@@ -167,9 +171,7 @@ export function ico(frames: { size: number; png: Buffer }[]): Buffer {
 /** The full-color ICO at 16, 32 and 48 px (an ICO can't follow dark mode). */
 export async function faviconIco(): Promise<Buffer> {
   return ico(
-    await Promise.all(
-      [16, 32, 48].map(async (size) => ({ size, png: await logomarkPng(size, { pad: 0.16 }) })),
-    ),
+    await Promise.all([16, 32, 48].map(async (size) => ({ size, png: await logomarkPng(size) }))),
   )
 }
 
