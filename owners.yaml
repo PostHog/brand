@@ -1,0 +1,7 @@
+# Who owns this repository, for Stamphog and other tools that read owners.yaml
+# (format: https://github.com/PostHog/posthog/blob/master/packages/owners-yaml/SPEC.md).
+# Stamphog counts a PR by a member of these teams as the owning team's, which lets it approve
+# changes it would otherwise escalate to a human. Edits to this file always need a human
+# (.stamphog/policy.yml, stamphog_policy).
+version: 1
+owners: [team-growth, team-graphics]
