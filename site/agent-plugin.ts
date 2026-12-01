@@ -53,8 +53,9 @@ async function buildFiles(): Promise<Map<string, AgentFile>> {
 /**
  * Cloudflare Pages `_headers`. The markdown twins point search engines at their HTML page as
  * canonical, rather than `noindex` (which answer engines may honor too); `/index.md` drops it,
- * since `:splat` would make its canonical `/index` rather than `/`. The badges are hotlinked
- * from other sites: CORP lets pages that require it (COEP) embed them, and they cache for a day.
+ * since `:splat` would make its canonical `/index` rather than `/`. The badges and logo files are
+ * hotlinked from other sites: CORP lets pages that require it (COEP) embed them, and they cache
+ * for a day (their URLs never change, but the logo can, so not forever).
  */
 const HEADERS = `# Written by agent-plugin.ts.
 /*.md
@@ -83,6 +84,8 @@ const HEADERS = `# Written by agent-plugin.ts.
   Access-Control-Allow-Origin: *
 /logo/*
   Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /marketing-assets/*
   Access-Control-Allow-Origin: *
 /badges/*

@@ -38,7 +38,9 @@ Props: `layout` (`landscape` default, `stacked`, `logomark`, `wordmark`), `varia
 
 ## Every logo file ({{logoCount}})
 
-Each lockup in full color (`gradient`), 4-color print, black and white; the wordmark in black and white; and the logomark padded onto square and circle avatar canvases (for uploads that crop to a square or a circle). "For" is the background it is made for.
+Each lockup in full color (`gradient`), 4-color print, black and white; the wordmark in black and white; and the logomark padded onto square and circle avatar canvases (for uploads that crop to a square or a circle). The full-color and print ones also come on a white background (`-on-white`), with the logo's clear space around it, for colored or busy backgrounds and places that need an opaque image. "For" is the background it is made for.
+
+These URLs are stable: link to them, hotlink them, or send them to vendors. A file's image follows the logo if it ever changes, but its address won't.
 
 {{files}}
 

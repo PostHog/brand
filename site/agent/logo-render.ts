@@ -7,7 +7,7 @@ import type { LogoLayout, LogoVariant } from "@posthog/brand/logo"
 import sharp from "sharp"
 import { LOGO_BODY, LOGO_VIEW_BOX } from "../../src/logo/geometry.ts"
 import { type LogoFile, logoProps } from "../src/logo-files.ts"
-import { type ExportFrame, frameSide } from "../src/svg-export.ts"
+import { type Box, type ExportFrame, exportBox, PLATE_COLOR, plateRect } from "../src/svg-export.ts"
 
 /** What to draw: one lockup in one color treatment (`color` fills mono artwork). */
 export interface LogoArt {
@@ -18,20 +18,13 @@ export interface LogoArt {
 
 /**
  * The canvas around the lockup, in viewBox units: its own box by default, a Logo-page avatar
- * `frame` (the same math the page exports with), or a square `pad` × the long side wider (the
- * favicons' breathing room).
+ * `frame` or white `plate` (the same math the page exports with), or a square `pad` × the long
+ * side wider (the favicons' breathing room).
  */
 export interface LogoCanvas {
   frame?: ExportFrame
+  plate?: boolean
   pad?: number
-}
-
-/** A rectangle in viewBox units. */
-interface Box {
-  x: number
-  y: number
-  width: number
-  height: number
 }
 
 /** Pixel dimensions. */
@@ -44,14 +37,10 @@ function round(n: number): number {
   return Math.round(n * 100) / 100
 }
 
-function canvasBox(layout: LogoLayout, { frame, pad }: LogoCanvas): Box {
+function canvasBox(layout: LogoLayout, { frame, plate, pad }: LogoCanvas): Box {
   const [x = 0, y = 0, width = 0, height = 0] = LOGO_VIEW_BOX[layout].split(" ").map(Number)
-  const side = frame
-    ? frameSide(width, height, frame)
-    : pad
-      ? Math.max(width, height) * (1 + pad)
-      : undefined
-  if (side === undefined) return { x, y, width, height }
+  if (frame || plate || !pad) return exportBox({ x, y, width, height }, { frame, plate })
+  const side = Math.max(width, height) * (1 + pad)
   return { x: x - (side - width) / 2, y: y - (side - height) / 2, width: side, height: side }
 }
 
@@ -60,9 +49,11 @@ export function logoArtSvg({ layout, variant, color }: LogoArt, canvas: LogoCanv
   const body = LOGO_BODY[layout][variant]
   // Mono artwork draws in `currentColor`; a standalone file has no CSS to supply it.
   const markup = color ? body.replaceAll("currentColor", color) : body
-  const { x, y, width, height } = canvasBox(layout, canvas)
+  const box = canvasBox(layout, canvas)
+  const { x, y, width, height } = box
   const viewBox = [x, y, width, height].map(round).join(" ")
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${round(width)}" height="${round(height)}">${markup}</svg>`
+  const plate = canvas.plate ? plateRect(box) : ""
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${round(width)}" height="${round(height)}">${plate}${markup}</svg>`
 }
 
 /**
@@ -99,16 +90,18 @@ function fileArt(file: LogoFile): LogoArt {
 }
 
 export function logoSvg(file: LogoFile): string {
-  return logoArtSvg(fileArt(file), { frame: file.frame })
+  return logoArtSvg(fileArt(file), { frame: file.frame, plate: file.plate })
 }
 
 /** Pixel size of the file's PNG: {@link LOGO_PNG_LONG_SIDE} on the long side. */
 export function logoPngSize(file: LogoFile): Size {
-  const { width, height } = canvasBox(file.layout, { frame: file.frame })
+  const { width, height } = canvasBox(file.layout, { frame: file.frame, plate: file.plate })
   const scale = LOGO_PNG_LONG_SIDE / Math.max(width, height)
   return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }
 
 export function logoPng(file: LogoFile): Promise<Buffer> {
-  return rasterizeSvg(logoSvg(file), logoPngSize(file))
+  // On white, the background goes under the whole PNG too: rounding its size to whole pixels
+  // would otherwise leave a transparent hairline at the edges.
+  return rasterizeSvg(logoSvg(file), logoPngSize(file), file.plate ? PLATE_COLOR : undefined)
 }

@@ -5,8 +5,14 @@
 //
 // The package ships the logo only as the parametric <Logo> component, so a file here is just a
 // point in its prop space (layout × color treatment × canvas) plus a stable name.
+//
+// The ids are public URLs (brand.posthog.com/logo/<id>.svg|png) that other sites hotlink and
+// vendors are sent, and the site has no redirects, so never rename or drop one: add new files
+// alongside. `tests/logo-files.test.ts` fails if a published id goes missing.
 
-import type { LogoLayout, LogoVariant } from "@posthog/brand/logo"
+// From the source rather than `@posthog/brand/logo`: `tests/logo-files.test.ts` imports this file,
+// and the root typecheck runs before the package is built. Types only, so nothing is bundled.
+import type { LogoLayout, LogoVariant } from "../../src/logo/types.ts"
 import type { ExportFrame } from "./svg-export.ts"
 
 /**
@@ -27,8 +33,10 @@ export interface LogoFile {
   treatment: LogoTreatment
   /** Padded avatar canvas (see svg-export.ts); absent for the tight lockup. */
   frame?: ExportFrame
-  /** The background it is made for: the white logos go on dark ones. */
-  background: "light" | "dark"
+  /** On an opaque white background, with the clear space around it unless it has a `frame`. */
+  plate?: boolean
+  /** The background it is made for: the white logos go on dark ones, on-white ones on any. */
+  background: "light" | "dark" | "any"
   /** The JSX that renders it. Absent for padded avatars, whose padding is export-only. */
   jsx?: string
 }
@@ -83,24 +91,35 @@ function logoJsx(layout: LogoLayout, treatment: LogoTreatment): string {
   return `<${[tag, ...props].join(" ")} />`
 }
 
-function logoFile(layout: LogoLayout, treatment: LogoTreatment, frame?: ExportFrame): LogoFile {
+function logoFile(
+  layout: LogoLayout,
+  treatment: LogoTreatment,
+  frame?: ExportFrame,
+  plate?: boolean,
+): LogoFile {
   const suffix = treatment === "gradient" ? "" : `-${treatment}`
   return {
-    id: `${LAYOUT_STEM[layout]}${frame ? `-${frame}` : ""}${suffix}`,
-    title: `${LAYOUT_TITLE[layout]}${TREATMENT_TITLE[treatment]}${frame ? FRAME_TITLE[frame] : ""}`,
+    id: `${LAYOUT_STEM[layout]}${frame ? `-${frame}` : ""}${suffix}${plate ? "-on-white" : ""}`,
+    title: `${LAYOUT_TITLE[layout]}${TREATMENT_TITLE[treatment]}${frame ? FRAME_TITLE[frame] : ""}${plate ? ", on white" : ""}`,
     layout,
     treatment,
     frame,
-    background: treatment === "white" ? "dark" : "light",
-    jsx: frame ? undefined : logoJsx(layout, treatment),
+    plate,
+    background: plate ? "any" : treatment === "white" ? "dark" : "light",
+    // The plate, like a frame's padding, is only in the file.
+    jsx: frame || plate ? undefined : logoJsx(layout, treatment),
   }
 }
 
 const ALL_TREATMENTS: LogoTreatment[] = ["gradient", "print", "black", "white"]
 
+/** The color treatments that also come on a white plate: the single-color ones don't need it. */
+export const PLATE_TREATMENTS: readonly LogoTreatment[] = ["gradient", "print"]
+
 /**
  * Every published logo file: each lockup in each treatment, the wordmark in black and white,
- * and the logomark on padded square and circle avatar canvases.
+ * the logomark on padded square and circle avatar canvases, and the colored ones of all of
+ * those again on white (for places that need an opaque image or have a busy background).
  */
 export const LOGO_FILES: readonly LogoFile[] = [
   ...(["landscape", "stacked", "logomark"] as const).flatMap((layout) =>
@@ -111,7 +130,25 @@ export const LOGO_FILES: readonly LogoFile[] = [
   ...(["square", "circle"] as const).flatMap((frame) =>
     ALL_TREATMENTS.map((treatment) => logoFile("logomark", treatment, frame)),
   ),
+  ...(["landscape", "stacked", "logomark"] as const).flatMap((layout) =>
+    PLATE_TREATMENTS.map((treatment) => logoFile(layout, treatment, undefined, true)),
+  ),
+  ...(["square", "circle"] as const).flatMap((frame) =>
+    PLATE_TREATMENTS.map((treatment) => logoFile("logomark", treatment, frame, true)),
+  ),
 ]
+
+/** The `-on-white` version of `file`, if it has one (only the colored logos do). */
+export function onWhiteFile(file: LogoFile): LogoFile | undefined {
+  if (file.plate) return undefined
+  return LOGO_FILES.find(
+    (f) =>
+      f.plate &&
+      f.layout === file.layout &&
+      f.treatment === file.treatment &&
+      f.frame === file.frame,
+  )
+}
 
 /** One of the handbook's approved logo versions, pointing at its file. */
 export interface LogoPreset {
@@ -221,6 +258,7 @@ export const LOGO_DOS: readonly string[] = [
   "Use the standard logo by default.",
   "Use a light (white) logo on dark backgrounds.",
   "Use the square or round logomark for avatars and integrations.",
+  "Use a logo on white where the background is colored or busy.",
   "Send vendors the SVG. It scales without losing quality.",
 ]
 
