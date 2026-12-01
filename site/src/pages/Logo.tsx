@@ -18,11 +18,19 @@ import {
   LOGO_PRESETS,
   LOGO_USAGE_GUIDELINES,
   logoProps,
+  PLATE_TREATMENTS,
   type LogoFile,
   type LogoPreset,
   type LogoTreatment,
 } from "../logo-files.ts"
-import { frameSide, PNG_SCALES, standaloneSvg, svgToPng, type ExportFrame } from "../svg-export.ts"
+import {
+  CLEAR_SPACE,
+  frameSide,
+  PNG_SCALES,
+  standaloneSvg,
+  svgToPng,
+  type ExportFrame,
+} from "../svg-export.ts"
 import { useSeo } from "../useSeo.ts"
 
 // The page follows the brand handbook (posthog.com/handbook/brand/assets): first the approved
@@ -32,40 +40,55 @@ import { useSeo } from "../useSeo.ts"
 //
 // The package ships the logo only as a component, so every PNG/SVG here is snapshotted from
 // what `<Logo>` rendered on the page (see svg-export.ts). A square/circle `frame` grows the
-// snapshot to a padded canvas, and a dashed guide previews the crop with the same math.
+// snapshot to a padded canvas, and a dashed guide previews the crop with the same math. A white
+// `plate` fills the canvas, with the logo's clear space around it when there's no frame.
 
 const IMPORT_LINE = `import { Logo } from "@posthog/brand/logo"`
 
 // ---- Export -------------------------------------------------------------------------------
 
+/** On-screen sizes of the export canvas, in px, for previewing it around the logo. */
+interface Guide {
+  /** The frame's side, for the crop preview. */
+  side?: number
+  /** The clear space, for the white plate's padding. */
+  pad?: number
+}
+
 /**
  * Snapshot export for the logo rendered inside `stage`: copy/download as PNG or SVG through
- * the shared copy menu, optionally on a padded `frame`. `guide` is the frame's on-screen side,
- * for the crop preview; it's re-measured whenever `frame` or `measureKey` changes.
+ * the shared copy menu, optionally on a padded `frame` and/or a white `plate`. `guide` is
+ * re-measured whenever `frame`, `plate` or `measureKey` changes.
  */
 function useLogoExport({
   frame,
+  plate,
   fileName,
   usage,
   measureKey = "",
 }: {
   frame?: ExportFrame
+  plate?: boolean
   fileName: string
   usage?: string
   measureKey?: string
 }) {
   const stage = useRef<HTMLDivElement>(null)
-  const [guide, setGuide] = useState<number>()
+  const [guide, setGuide] = useState<Guide>({})
   useLayoutEffect(() => {
     const svg = stage.current?.querySelector("svg")
-    if (!frame || !svg) return setGuide(undefined)
+    if (!svg) return setGuide({})
     const { width, height } = svg.getBoundingClientRect()
-    setGuide(frameSide(width, height, frame))
-  }, [frame, measureKey])
+    const scale = width / svg.viewBox.baseVal.width
+    setGuide({
+      side: frame ? frameSide(width, height, frame) : undefined,
+      pad: plate && !frame ? CLEAR_SPACE * scale : undefined,
+    })
+  }, [frame, plate, measureKey])
   const snapshot = () => {
     const svg = stage.current?.querySelector("svg")
     if (!svg) throw new Error("No logo rendered")
-    return standaloneSvg(svg, frame)
+    return standaloneSvg(svg, { frame, plate })
   }
   const copy = useAssetCopy({
     asset: { type: "logo", slug: fileName },
@@ -81,22 +104,34 @@ function useLogoExport({
   return { stage, guide, copy }
 }
 
-/** Wraps the logo in the dashed crop guide when it's exported on a padded frame. */
+/**
+ * Wraps the logo in what its export adds around it: the dashed crop guide of a padded frame
+ * (white inside on a plate), or the white plate with the clear space.
+ */
 function Framed({
   frame,
+  plate,
   guide,
   children,
 }: {
   frame?: ExportFrame
-  guide?: number
+  plate?: boolean
+  guide: Guide
   children: ReactNode
 }) {
-  if (!frame) return children
+  if (frame) {
+    return (
+      <span
+        className={`frame-guide${frame === "circle" ? " circle" : ""}${plate ? " plate" : ""}`}
+        style={guide.side ? { width: guide.side, height: guide.side } : undefined}
+      >
+        {children}
+      </span>
+    )
+  }
+  if (!plate) return children
   return (
-    <span
-      className={`frame-guide${frame === "circle" ? " circle" : ""}`}
-      style={guide ? { width: guide, height: guide } : undefined}
-    >
+    <span className="logo-plate" style={guide.pad ? { padding: guide.pad } : undefined}>
       {children}
     </span>
   )
@@ -110,6 +145,7 @@ function Framed({
 function CopyStage({
   exp: { stage, guide, copy },
   frame,
+  plate,
   dark,
   stageClassName = "",
   title,
@@ -118,6 +154,7 @@ function CopyStage({
 }: {
   exp: ReturnType<typeof useLogoExport>
   frame?: ExportFrame
+  plate?: boolean
   dark?: boolean
   stageClassName?: string
   title: string
@@ -135,7 +172,7 @@ function CopyStage({
         title={title}
       >
         <div ref={stage} className={`logo-stage ${stageClassName}${dark ? " dark" : ""}`}>
-          <Framed frame={frame} guide={guide}>
+          <Framed frame={frame} plate={plate} guide={guide}>
             {children}
           </Framed>
         </div>
@@ -165,12 +202,18 @@ function LogoForFile({ file, size }: { file: LogoFile; size: number }) {
 /** A preset: the copyable logo, its name, and when to use it. */
 function PresetCard({ preset, hint }: { preset: LogoPreset; hint?: boolean }) {
   const { name, when, file, size } = preset
-  const exp = useLogoExport({ frame: file.frame, fileName: file.id, usage: file.jsx })
+  const exp = useLogoExport({
+    frame: file.frame,
+    plate: file.plate,
+    fileName: file.id,
+    usage: file.jsx,
+  })
   return (
     <div className="card preset">
       <CopyStage
         exp={exp}
         frame={file.frame}
+        plate={file.plate}
         dark={file.background === "dark"}
         title={`${file.id}: click to copy the PNG, right-click for the SVG, JSX, or a download`}
         hint={hint}
@@ -266,6 +309,7 @@ function Seg<T extends string>({
 }
 
 type Canvas = "tight" | ExportFrame
+type Background = "transparent" | "white"
 
 /** The builder's treatments, from `logo-files.ts`: the same approved color options the presets use. */
 const TREATMENTS: { value: LogoTreatment; label: string }[] = [
@@ -294,6 +338,7 @@ function Builder() {
   const [layout, setLayout] = useState<LogoLayout>("landscape")
   const [picked, setPicked] = useState<LogoTreatment>("gradient")
   const [canvas, setCanvas] = useState<Canvas>("tight")
+  const [background, setBackground] = useState<Background>("transparent")
 
   const isMark = layout === "logomark"
   const isWordmark = layout === "wordmark"
@@ -301,6 +346,9 @@ function Builder() {
   const treatment = isWordmark && (picked === "gradient" || picked === "print") ? "black" : picked
   const { variant, color } = logoProps(treatment)
   const frame = canvas === "tight" ? undefined : canvas
+  // Only the colored logos come on white, as the published files do (PLATE_TREATMENTS).
+  const canPlate = PLATE_TREATMENTS.includes(treatment)
+  const plate = canPlate && background === "white"
 
   const props: string[] = []
   if (!isMark && !isWordmark && layout !== "landscape") props.push(`layout="${layout}"`)
@@ -314,12 +362,14 @@ function Builder() {
     isMark ? "posthog-logomark" : isWordmark ? "posthog-wordmark" : `posthog-logo-${layout}`,
     treatment,
     frame,
+    plate && "on-white",
   ]
     .filter(Boolean)
     .join("-")
 
   const exp = useLogoExport({
     frame,
+    plate,
     fileName,
     usage: jsx,
     measureKey: layout,
@@ -365,11 +415,23 @@ function Builder() {
             { value: "circle", label: "Circle" },
           ]}
         />
+        {canPlate ? (
+          <Seg
+            label="Background"
+            value={background}
+            onChange={setBackground}
+            options={[
+              { value: "transparent", label: "None" },
+              { value: "white", label: "White" },
+            ]}
+          />
+        ) : null}
       </div>
 
       <CopyStage
         exp={exp}
         frame={frame}
+        plate={plate}
         dark={treatment === "white"}
         stageClassName="builder-stage"
         title={`${fileName}: click to copy the PNG, right-click for the SVG, JSX, or a download`}
@@ -385,6 +447,11 @@ function Builder() {
         ) : (
           <>Cropped tight around the logo. For profile pictures, pick Square or Circle.</>
         )}{" "}
+        {plate
+          ? frame
+            ? "On white. "
+            : "On white, with the logo's clear space around it. "
+          : null}
         Saves as <code>{fileName}</code>.
       </p>
       <CodeBlock slug="logo-builder" code={`${IMPORT_LINE}\n\n${jsx}`} />
@@ -579,6 +646,12 @@ export function LogoPage() {
 
       <section className="section">
         <h2>Presets</h2>
+        <p className="section-lede">
+          The SVG and PNG links never change, so you can link to them or send them to a vendor. Need
+          a white background? The full-color and print logos also come on white: add{" "}
+          <code>-on-white</code> to the link, as in{" "}
+          <a href="/logo/posthog-logo-on-white.png">posthog-logo-on-white.png</a>.
+        </p>
         <div className="grid grid-presets">
           {LOGO_PRESETS.map((preset, i) => (
             <PresetCard key={preset.file.id} preset={preset} hint={i === 0} />
@@ -613,8 +686,8 @@ export function LogoPage() {
           <h2>None of these fit? Build a custom logo</h2>
         </summary>
         <p className="section-lede">
-          Pick a layout, a variant, and a square or circle canvas for avatars. Then export it as a
-          PNG or SVG, or copy the JSX.
+          Pick a layout, a variant, a square or circle canvas for avatars, and a white background if
+          you need one. Then export it as a PNG or SVG, or copy the JSX.
         </p>
         <Builder />
       </details>

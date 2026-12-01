@@ -54,6 +54,12 @@ import { Logo } from "@posthog/brand/logo"
 A `mono` logo (and the always-mono wordmark) draws with `currentColor`, so it picks up the
 surrounding text color unless you say otherwise.
 
+Outside React, link to the logo files at `https://brand.posthog.com/logo/<id>.svg` (or `.png`),
+for example [`posthog-logo.svg`](https://brand.posthog.com/logo/posthog-logo.svg) or, on a white
+background, [`posthog-logo-on-white.png`](https://brand.posthog.com/logo/posthog-logo-on-white.png).
+These URLs don't change: a file's image follows the logo, but its address stays. Every id is on
+[brand.posthog.com/logo.md](https://brand.posthog.com/logo.md).
+
 ## Colors
 
 A plain object. No React, no markup, no surprises.

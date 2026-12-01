@@ -241,7 +241,9 @@ catalog (`agent/data.ts`, read straight from the package's built `dist/` leaf mo
 every asset as a static file at a stable, unhashed URL — `/hoggies/<slug>[-<variant>].svg|png`,
 `/crests/<slug>[-mini].svg|png`, `/logo/<id>.svg|png` (rendered by `agent/logo-render.ts` from
 `src/logo/geometry.ts`; the file set is `site/src/logo-files.ts`, which the Logo page's presets
-also render from), `/badges/<id>.svg|png` (below), `/fonts/*.woff2` + `roundhog.css`,
+also render from; its ids are promised-stable public URLs, pinned by `tests/logo-files.test.ts`,
+so add files rather than rename them; the full-color and print ones also come `-on-white`, a white
+plate with the logo's clear space, `CLEAR_SPACE` in `svg-export.ts`), `/badges/<id>.svg|png` (below), `/fonts/*.woff2` + `roundhog.css`,
 `/colors.json|css` — plus the markdown
 twin of every page (`/logo.md`, `/hoggies/chart.md`, `/` → `/index.md`; the prose is plain
 markdown in `site/agent/pages/` with `{{placeholders}}` that `agent/markdown.ts` fills with the
