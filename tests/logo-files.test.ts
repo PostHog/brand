@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { FAVICON_FILES, faviconPath } from "../site/src/favicon-files.ts"
 import { LOGO_FILES, LOGO_PRESETS } from "../site/src/logo-files.ts"
 
 // Every logo file id is a public URL, brand.posthog.com/logo/<id>.svg|png, that other sites
@@ -56,5 +57,25 @@ describe("logo files (site/src/logo-files.ts)", () => {
 
   it("points every preset at a published file", () => {
     for (const preset of LOGO_PRESETS) expect(ids).toContain(preset.file.id)
+  })
+})
+
+// The favicon files (site/src/favicon-files.ts) are public URLs in the same way.
+const PUBLISHED_FAVICON_PATHS = [
+  "/logo/posthog-favicon.svg",
+  "/logo/posthog-favicon.ico",
+  "/logo/posthog-apple-touch-icon.png",
+]
+
+describe("favicon files (site/src/favicon-files.ts)", () => {
+  const paths = FAVICON_FILES.map(faviconPath)
+
+  it("publishes exactly the pinned paths", () => {
+    expect([...paths].sort()).toEqual([...PUBLISHED_FAVICON_PATHS].sort())
+  })
+
+  it("doesn't collide with a logo file", () => {
+    const logoPaths = LOGO_FILES.flatMap((f) => [`/logo/${f.id}.svg`, `/logo/${f.id}.png`])
+    expect(paths.filter((p) => logoPaths.includes(p))).toEqual([])
   })
 })
