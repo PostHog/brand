@@ -10,7 +10,9 @@
 // vendors are sent, and the site has no redirects, so never rename or drop one: add new files
 // alongside. `tests/logo-files.test.ts` fails if a published id goes missing.
 
-import type { LogoLayout, LogoVariant } from "@posthog/brand/logo"
+// From the source rather than `@posthog/brand/logo`: `tests/logo-files.test.ts` imports this file,
+// and the root typecheck runs before the package is built. Types only, so nothing is bundled.
+import type { LogoLayout, LogoVariant } from "../../src/logo/types.ts"
 import type { ExportFrame } from "./svg-export.ts"
 
 /**
