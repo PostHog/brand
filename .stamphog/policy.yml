@@ -1,0 +1,78 @@
+# Stamphog merge-gate policy for PostHog/brand. The engine merges this file onto its shipped
+# default (products/stamphog/packages/pr-approval-agent/defaults/policy.yml in PostHog/posthog), so
+# it declares only what differs: mappings merge key by key, a declared list replaces the default's
+# list, and an extend_<list> key appends to it. .stamphog/README.md says what each difference is
+# for. Keep pattern scalars single-quoted so regex backslashes survive YAML parsing.
+version: 1
+deny:
+  infra_cicd:
+    rationale: "The default list minus .github/workflows: release_pipeline keeps the workflows that publish or push to main denied for everyone, and ci_workflows makes the plain CI workflow owner-only."
+    match:
+      paths:
+        - "k8s"
+        - "dockerfile"
+        - "docker-compose"
+        - "iam"
+        - "cloudflare"
+        - "cdn"
+        - "waf"
+        - "(?:^|/)bin/deploy"
+        - 'deploy\.sh'
+  release_pipeline:
+    description: "What publishes to npm or pushes to main."
+    rationale: "release.yml publishes @posthog/brand to npm and sync.yml pushes to main with the Releaser App, through scripts/commit-to-main.ts and scripts/stamp-release.ts. An edit here changes what ships to every consumer, so it needs a human for every author."
+    match:
+      paths:
+        - '^\.github/workflows/(?!ci\.yml$)'
+        - '^scripts/commit-to-main\.ts$'
+        - '^scripts/stamp-release\.ts$'
+        - '^\.changeset/config\.json$'
+  ci_workflows:
+    description: "The CI workflow."
+    rationale: "Owner-only: stamphog approves team-growth changes here and refuses everyone else. ci.yml only builds and tests; it holds no secrets and publishes nothing."
+    match:
+      paths:
+        - '^\.github/workflows/ci\.yml$'
+    exempt_author_teams:
+      - "team-growth"
+  edge:
+    description: "The MCP server and the image makers Worker."
+    rationale: "Owner-only: stamphog approves team-growth changes here and refuses everyone else. functions/ and edge/ are public, unauthenticated endpoints with a rate limit, a picture-host allow-list and Browser Run guardrails, so a change there is a security change."
+    match:
+      paths:
+        - "^functions/"
+        - "^edge/"
+    exempt_author_teams:
+      - "team-growth"
+  deps_toolchain:
+    rationale: "Owner-only here: stamphog approves team-growth changes to the lockfile and .nvmrc and refuses everyone else. Growth engineers maintain the toolchain; anyone else bumping a dependency gets a human review."
+    exempt_author_teams:
+      - "team-growth"
+  stamphog_policy:
+    match:
+      extend_paths:
+        # owners.yaml decides whose PRs count as the owning team's, so an edit to it
+        # would let its author vouch for themselves. It is .yaml, so without this it
+        # would ride the allow-list to a T0 approval.
+        - '(?:^|/)owners\.yaml$'
+deny_exceptions:
+  # Hoggie and crest names are words like "billing" (a crest) that match a deny keyword. These
+  # are images, so lift the categories a name can trip for image files under the asset folders.
+  # A lifted file still gets an agent review.
+  billing:
+    - path_prefixes: [assets/, site/public/, site/src/assets/]
+      extensions: [.svg, .png, .webp]
+  auth:
+    - path_prefixes: [assets/, site/public/, site/src/assets/]
+      extensions: [.svg, .png, .webp]
+  crypto_secrets:
+    - path_prefixes: [assets/, site/public/, site/src/assets/]
+      extensions: [.svg, .png, .webp]
+allow:
+  # Font files: RoundHog's faces and their subsets (assets/fonts/), binary like the images.
+  extend_extensions_only:
+    - ".woff2"
+size_gate:
+  # Site features here are often a page plus its docs and data in one PR. The shipped ceilings.
+  max_lines: 1500
+  max_files: 75

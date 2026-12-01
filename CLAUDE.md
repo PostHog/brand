@@ -132,6 +132,12 @@ environment + Slack approval, per the PostHog SDK handbook) runs `changeset vers
 the bump to `main`, and publishes to npm via trusted publishing (OIDC). Publishing
 `@posthog/brand` requires the npm trusted-publishing config to be set up for that package name.
 
+**Stamphog** (PostHog's PR auto-approver) reviews PRs here under `.stamphog/` (read from `main`
+only; `.stamphog/README.md` lists each rule) and the root `owners.yaml` (`team-growth`,
+`team-graphics`). Publishing paths always need a human; CI, `edge/`/`functions/` and the lockfile
+are approved for `team-growth` only. Validate a policy edit by importing Stamphog's `gates.py` with
+`STAMPHOG_REPO_ROOT` set to this repo.
+
 ## Demo site
 
 `site/` is a Vite + React SPA that showcases the whole package (overview, logo, colors, hoggies,
