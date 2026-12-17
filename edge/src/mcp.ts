@@ -23,6 +23,7 @@ import { release } from "@posthog/brand"
 import type { Catalog } from "../../site/agent/data.ts"
 import {
   assetFile,
+  brandBasics,
   brandColors,
   failure,
   getAsset,
@@ -53,6 +54,8 @@ export interface Ctx {
 const INSTRUCTIONS = `PostHog's brand assets: the logo, the hedgehog illustrations ("hoggies"), team crests, brand colors and "Built with PostHog" website badges, from https://brand.posthog.com.
 
 Make images with PostHog's image makers (make_blog_image, make_event_image, make_build_mode_image, make_customer_story_image): each returns a preview to check, the full-size PNG's URL, and a link to the maker where a person can change the image. Check the preview and the warnings, and call again with changed settings until it looks right.
+
+Designing something for PostHog (a page, slide, email or image)? Call get_brand_basics first: the page colors, text on color, buttons, type, and the logo and hoggie rules. Before adding the logo, ask whether it's a PostHog project.
 
 Find assets with search_brand_assets, then get_brand_asset for every version of one, or get_brand_asset_file for the file itself: an SVG comes back as markup you can write to a file as-is, a PNG as an image, both with a URL to download. Call get_logo_guidelines before picking a logo. In a JavaScript or TypeScript project, prefer \`npm install @posthog/brand\` and the import each asset lists over copying files.
 
@@ -154,6 +157,7 @@ function tools(env: Env, origin: string, request: Request): Record<string, Run> 
   return {
     search_brand_assets: async (input) => answer(searchAssets(await catalog(), input)),
     get_brand_asset: async (input) => answer(getAsset(await catalog(), input)),
+    get_brand_basics: async () => answer(brandBasics(await catalog())),
     get_logo_guidelines: async () => answer(logoGuidelines(await catalog())),
     get_brand_colors: async () => answer(brandColors(await catalog())),
     get_brand_asset_file: async (input) => {

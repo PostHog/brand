@@ -48,6 +48,9 @@ const slug = found.results[0]?.slug ?? "chart"
 const asset = await call("get_brand_asset", { type: "hoggie", slug })
 check("get_brand_asset", !asset.isError && firstText(asset.content).includes(`"slug": "${slug}"`))
 
+const basics = await call("get_brand_basics", {})
+check("get_brand_basics", !basics.isError && firstText(basics.content).includes('"neutrals"'))
+
 const logos = await call("get_logo_guidelines", {})
 check("get_logo_guidelines", !logos.isError && firstText(logos.content).includes('"presets"'))
 

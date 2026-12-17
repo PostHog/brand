@@ -328,6 +328,14 @@ function imageMakerTools(): ToolDefinition[] {
 
 export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
+    name: "get_brand_basics",
+    title: "PostHog brand basics",
+    description:
+      "How to make something look like PostHog: page background, surface, divider and text colors (light and dark), which text color to use on each brand color, the posthog.com button, RoundHog weights and sizes, the headline highlight, shadows and radius, logo and hoggie rules, voice, and a checklist. Call this first when designing a page, slide, email or image for PostHog.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+  },
+  {
     name: "search_brand_assets",
     title: "Search PostHog brand assets",
     description:
@@ -438,6 +446,7 @@ function named(name: string): ToolDefinition {
 }
 
 export const MCP_TOOL_DEFINITIONS: readonly ToolDefinition[] = [
+  named("get_brand_basics"),
   named("search_brand_assets"),
   named("get_brand_asset"),
   named("get_logo_guidelines"),
