@@ -1,5 +1,15 @@
 # @posthog/brand
 
+## 0.17.11
+
+### Patch Changes
+
+- 61db67a: Sync brand assets from Figma.
+
+  **hoggies**
+
+  - Updated 6: 70's Dance, Coding Group, Dadd-ai 1, Dadd-ai 2, Pepe Silvia 1, Pepe Silvia 2
+
 ## 0.17.10
 
 ### Patch Changes
