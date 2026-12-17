@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-11T15:27:32Z",
+  "generatedAt": "2026-12-16T23:51:38Z",
   "figmaFileKey": "EqKxlSFoOCkRXCnHi4C3eE",
-  "figmaVersion": "2431761065133606517",
+  "figmaVersion": "2433741470800654314",
   "namespace": "hoggies",
   "entries": [
     {
@@ -12,8 +12,8 @@
       "aspectRatio": 1,
       "tags": [
         "LinkedIn",
-        "Solo",
-        "Saturday Night Hog",
+        "solo",
+        "Saturday Night Fever",
         "travolta",
         "leisure suit",
         "disco"
@@ -677,7 +677,6 @@
         "coding party",
         "on-site",
         "talking bubbles",
-        "editable",
         "laptop",
         "four",
         "hat",
@@ -879,7 +878,6 @@
         "hawaiian shirt",
         "sunglasses",
         "gold chain",
-        "P",
         "speedo"
       ],
       "svgBytes": 69259,
@@ -901,7 +899,6 @@
         "hawaiian shirt",
         "sunglasses",
         "gold chain",
-        "P",
         "speedo"
       ],
       "svgBytes": 69934,
@@ -2635,8 +2632,8 @@
         "smoking",
         "pepe silvia"
       ],
-      "svgBytes": 141319,
-      "pngBytes": 49645
+      "svgBytes": 129044,
+      "pngBytes": 45131
     },
     {
       "slug": "pepe-silvia-2",
@@ -2657,8 +2654,8 @@
         "smoking",
         "pepe silvia"
       ],
-      "svgBytes": 206192,
-      "pngBytes": 62597
+      "svgBytes": 206020,
+      "pngBytes": 62517
     },
     {
       "slug": "phone-call",

@@ -1,6 +1,6 @@
 {
   "figmaFileKey": "EqKxlSFoOCkRXCnHi4C3eE",
-  "figmaVersion": "2431761065133606517",
+  "figmaVersion": "2433741470800654314",
   "entries": {
     "hoggies/70s-dance": {
       "figmaNodeId": "404:93626",
@@ -1314,22 +1314,22 @@
     },
     "hoggies/pepe-silvia-1": {
       "figmaNodeId": "2724:3693",
-      "nodeHash": "b8ac3c63d346c8c1",
+      "nodeHash": "74bf2d07e0170862",
       "geometry": [
-        23357.864,
-        70135.94,
-        3932.319,
-        -26830.377
+        -6865.151,
+        108441.233,
+        -40333.311,
+        -93284.514
       ]
     },
     "hoggies/pepe-silvia-2": {
       "figmaNodeId": "2724:3695",
-      "nodeHash": "8c4800190e26e289",
+      "nodeHash": "b0c3b01da56fe2e1",
       "geometry": [
-        18728.219,
-        -83561.216,
-        22951.206,
-        -17109.316
+        8309.538,
+        -70293.678,
+        7338.132,
+        -38955.176
       ]
     },
     "hoggies/phone-call": {
