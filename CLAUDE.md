@@ -274,7 +274,8 @@ Pages Function route (Pages builds every file under `functions/` into a route, s
 `edge/src/mcp.ts`, where the server lives; `edge/` is a private workspace package holding the
 server's dependencies). Its tools are `MCP_TOOL_DEFINITIONS` in `site/src/webmcp-tools.ts` (the
 WebMCP asset tools plus `get_brand_asset_file`, which returns an SVG as markup and a PNG as image
-content) and they answer with `site/src/brand-tools.ts`, the same code as the WebMCP tools, from
+content; `get_brand_basics` serves the Graphics team's hand-kept design rules from
+`site/src/brand-basics.ts`) and they answer with `site/src/brand-tools.ts`, the same code as the WebMCP tools, from
 `/catalog.json` and the asset files read through the Pages `ASSETS` binding. The asset tools'
 shared logic lives in `brand-tools.ts` (pure: no DOM, no fetching) for that reason, and the docs
 list the MCP tools from the same table (`{{mcpTools}}` in `agent/pages/index.md`). Calls are

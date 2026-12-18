@@ -16,6 +16,7 @@ import { absoluteUrl } from "./agent-paths.ts"
 import { assetProperties } from "./analytics.ts"
 import {
   assetFile,
+  brandBasics as catalogBrandBasics,
   brandColors as catalogBrandColors,
   failure,
   getAsset as getCatalogAsset,
@@ -67,6 +68,10 @@ async function getAsset(input: Input) {
 
 async function logoGuidelines() {
   return catalogLogoGuidelines(await loadCatalog())
+}
+
+async function brandBasics() {
+  return catalogBrandBasics(await loadCatalog())
 }
 
 async function brandColors() {
@@ -140,6 +145,7 @@ const EXECUTE: Record<string, (input: Record<string, unknown>) => Promise<unknow
   make_blog_image: imageMaker("blog"),
   make_event_image: imageMaker("events"),
   make_build_mode_image: imageMaker("build-mode"),
+  get_brand_basics: brandBasics,
   search_brand_assets: search,
   get_brand_asset: getAsset,
   get_logo_guidelines: logoGuidelines,

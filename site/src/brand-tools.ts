@@ -16,6 +16,7 @@ import {
   assetFilePath,
   type ImageFormat,
 } from "./agent-paths.ts"
+import { BRAND_BASICS, type BrandBasics } from "./brand-basics.ts"
 import { inPresetOrder, LOGO_DONTS, LOGO_DOS } from "./logo-files.ts"
 
 /** A tool-level failure the agent can read and recover from (MCP's `isError` result shape). */
@@ -146,6 +147,21 @@ export function brandColors(catalog: Catalog): {
     css: absoluteUrl("/colors.css"),
     json: absoluteUrl("/colors.json"),
     package: 'import { colors } from "@posthog/brand/colors"',
+  }
+}
+
+/** The brand basics, plus where to get the fonts and colors they name. */
+export function brandBasics(catalog: Catalog): BrandBasics & {
+  fonts: { css: string; package: string }
+  colors: { json: string; css: string }
+} {
+  return {
+    ...BRAND_BASICS,
+    fonts: {
+      css: catalog.fonts.css,
+      package: 'import { roundHogFontFaceCss } from "@posthog/brand/fonts/css"',
+    },
+    colors: { json: absoluteUrl("/colors.json"), css: absoluteUrl("/colors.css") },
   }
 }
 
