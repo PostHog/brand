@@ -18,7 +18,7 @@ export function Hint({ children, warn }: { children: ReactNode; warn?: boolean }
 }
 
 /** Re-renders when an image (or font) a drawing asked for finishes loading or fails. */
-function useAssetLoads(): void {
+export function useAssetLoads(): void {
   const [, bump] = useState(0)
   useEffect(() => onAssetLoad(() => bump((n) => n + 1)), [])
 }
