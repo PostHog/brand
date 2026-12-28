@@ -38,7 +38,12 @@ export interface Format {
     grid?: number
     title?: number
     logoInset?: number
+    /** The logo's inset from the right edge, when it isn't logoInset. */
+    logoInsetX?: number
+    /** The safe space's left and right margin, where the title starts. */
     padX?: number
+    /** The title's wrapping width at 100% (default: all of the safe space). */
+    titleMaxW?: number
   }
 }
 
@@ -52,7 +57,18 @@ export const FORMATS: Record<FormatKey, Format> = {
     rip: true,
     logo: true,
     file: "x",
-    tune: { author: 1.45, logo: 1.45, grid: 1.4, title: 1.15, logoInset: 48 },
+    // A post on X shows at most 2:1, so the feed trims about 150px off each side: keep the title
+    // and logo 190px in.
+    tune: {
+      author: 1.45,
+      logo: 1.45,
+      grid: 1.4,
+      title: 1.15,
+      logoInset: 48,
+      logoInsetX: 190,
+      padX: 190,
+      titleMaxW: 812.5,
+    },
   },
   Substack: {
     w: 1200,
@@ -90,6 +106,10 @@ export interface BuildDoc extends Stamped {
   /** The phrase in the title to highlight. */
   hlText: string
   highlight: HlKey
+  /** The title's text size in percent, for every size of the export. */
+  titleSize?: number
+  /** The title's text size in percent for one size, on top of titleSize. */
+  titleFit?: Partial<Record<FormatKey, number>>
   author: string
   /** Up to two more authors, one row each. */
   coAuthors?: string[]
@@ -166,6 +186,17 @@ export function fitOf(d: BuildDoc, fmt: FormatKey): Fit {
     y: clamp(f.y, -600, 600, 0),
     r: clamp(f.r, -180, 180, 0),
   }
+}
+
+export const TITLE_SIZE = { min: 50, max: 200 }
+
+function percent(v: unknown): number {
+  return clamp(v ?? 100, TITLE_SIZE.min, TITLE_SIZE.max, 100)
+}
+
+/** The title's text size settings, in percent: for all sizes, and for this one. */
+export function titleSizeOf(d: BuildDoc, fmt: FormatKey): { all: number; one: number } {
+  return { all: percent(d.titleSize), one: percent(d.titleFit?.[fmt]) }
 }
 
 /** What a size leaves out, as a note under the stage ("No author or paper rip on this size"). */

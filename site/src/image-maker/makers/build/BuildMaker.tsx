@@ -22,10 +22,11 @@ import {
   Swatches,
   Switch,
   TextField,
+  useAssetLoads,
 } from "../../editor/fields.tsx"
 import { CloseIcon, DownloadIcon, ImageIcon } from "../../editor/icons.tsx"
 import { useImageStore, useNewImageLinks } from "../../editor/store.ts"
-import { drawPost, imagesOf } from "./draw.ts"
+import { drawPost, imagesOf, titleFit } from "./draw.ts"
 import {
   ASSETS,
   type BuildDoc,
@@ -44,6 +45,8 @@ import {
   plainTitle,
   readLinkRequest,
   sizeNote,
+  TITLE_SIZE,
+  titleSizeOf,
 } from "./model.ts"
 
 const SLUG = "build-mode"
@@ -135,6 +138,8 @@ export default function BuildMaker() {
       const { [active]: _drop, ...rest } = cur.fit
       return { fit: rest }
     })
+
+  const titleSize = titleSizeOf(d, active)
 
   // ---- Authors ----
   const names = authorNames()
@@ -249,6 +254,25 @@ export default function BuildMaker() {
                 <Hint>Lines wrap on their own. Press Enter or type | to force a line break.</Hint>
               }
             />
+            <Range
+              label="Text size, all sizes"
+              {...TITLE_SIZE}
+              step={5}
+              suffix="%"
+              value={titleSize.all}
+              onChange={(size) => edit({ titleSize: size })}
+            />
+            <Range
+              label={`Text size, ${active} only`}
+              {...TITLE_SIZE}
+              step={5}
+              suffix="%"
+              value={titleSize.one}
+              onChange={(size) =>
+                edit((cur) => ({ titleFit: { ...cur.titleFit, [active]: size } }))
+              }
+            />
+            <TitleSizeHint d={d} fmt={active} />
             <TextField
               label="Highlight"
               placeholder="A word or phrase from the title"
@@ -486,6 +510,25 @@ export default function BuildMaker() {
         </>
       }
     />
+  )
+}
+
+function TitleSizeHint({ d, fmt }: { d: BuildDoc; fmt: FormatKey }) {
+  // Measured with RoundHog and the logo, so check again once they load.
+  useAssetLoads()
+  const { capped, overLogo } = titleFit(d, fmt)
+  if (overLogo)
+    return (
+      <Hint warn>
+        The title overlaps the logo. Make the text smaller, add a line break or turn the logo off.
+      </Hint>
+    )
+  return (
+    <Hint>
+      {capped
+        ? `The text already fills the safe space on ${fmt}.`
+        : "Bigger text wraps around the logo and stops at the edge of the safe space."}
+    </Hint>
   )
 }
 

@@ -13,7 +13,16 @@ import {
   setLetterSpacing,
   vMetrics,
 } from "../../editor/canvas.ts"
-import { ASSETS, type BuildDoc, FORMATS, type FormatKey, HL, authorsOf, fitOf } from "./model.ts"
+import {
+  ASSETS,
+  type BuildDoc,
+  FORMATS,
+  type FormatKey,
+  HL,
+  authorsOf,
+  fitOf,
+  titleSizeOf,
+} from "./model.ts"
 
 const TITLE_INK = "#545E6B"
 const GRID_INK = "rgba(76, 198, 219, 0.302)"
@@ -130,6 +139,69 @@ function layoutTitle(title: string, word: string, size: number, maxW: number) {
   return { lines: out, found: tt.found, ls, pad }
 }
 
+// ---- Title size: bigger text wraps around the logo and stops when it fills the safe space ----
+
+/** A word of the title. */
+interface Item {
+  t: string
+  hl: boolean
+  /** Whether a space comes before it. */
+  space: boolean
+}
+
+/** The title as words, per paragraph. With `splitHl` the highlighted phrase can break across lines. */
+function titleItems(title: string, word: string, splitHl: boolean): Item[][] {
+  return titleTokens(title, word).paras.map((toks) =>
+    toks.flatMap((tk, i) => {
+      const prev = toks[i - 1]
+      const touching = prev && ((tk.hl && !prev.spaceAfter) || (prev.hl && !tk.spaceBefore))
+      const words = tk.hl && splitHl ? tk.t.split(/\s+/).filter(Boolean) : [tk.t]
+      return words.map((t, j) => ({ t, hl: tk.hl, space: j > 0 || !touching }))
+    }),
+  )
+}
+
+/** Measures words set on one line. Highlighted neighbors share one box. */
+function lineOf(items: Item[], size: number): Line {
+  const ls = -0.01 * size
+  const spaceW = measure(" ", SEMIBOLD, size, ls)
+  const toks: Token[] = []
+  items.forEach((it, i) => {
+    const prev = toks[toks.length - 1]
+    if (prev?.hl && it.hl) prev.t += (it.space ? " " : "") + it.t
+    else toks.push({ t: it.t, hl: it.hl, w: 0, gap: i && it.space ? spaceW : 0 })
+  })
+  let w = 0
+  for (const tk of toks) {
+    tk.w = measure(tk.t, SEMIBOLD, size, ls) + (tk.hl ? 0.2 * size : 0)
+    w += tk.gap + tk.w
+  }
+  return { toks, w }
+}
+
+/** Wraps words where each line has its own width limit. */
+function wrapItems(paras: Item[][], size: number, limit: (line: number) => number): Line[] {
+  const out: Line[] = []
+  for (const items of paras) {
+    // Words that touch ("engineers" + "?") stay together.
+    const groups: Item[][] = []
+    for (const it of items) {
+      if (groups.length && !it.space) groups[groups.length - 1]!.push(it)
+      else groups.push([it])
+    }
+    let cur: Item[] = []
+    for (const group of groups) {
+      const next = [...cur, ...group]
+      if (cur.length && lineOf(next, size).w > limit(out.length)) {
+        out.push(lineOf(cur, size))
+        cur = group
+      } else cur = next
+    }
+    out.push(lineOf(cur, size))
+  }
+  return out
+}
+
 // ---- Layout per size (same maths as the canvas template) ----
 
 function geom(fmt: FormatKey, d: BuildDoc) {
@@ -150,10 +222,11 @@ function geom(fmt: FormatKey, d: BuildDoc) {
     padTop: 120 * sy,
     padX,
     titleSize: 140 * sc * (tune.title ?? 1),
-    titleMaxW: tune.padX != null ? W - 2 * padX : 1040 * sx,
+    titleMaxW: tune.titleMaxW ?? (tune.padX != null ? W - 2 * padX : 1040 * sx),
     box: { x: 901 * sx, y: 104 * sy, w: 1041 * sx, h: 980 * sy },
     logoH: clamp(d.logoSize, 60, 167, 120) * sc * (tune.logo ?? 1),
     logoInset: tune.logoInset ?? 48 * sc,
+    logoInsetX: tune.logoInsetX ?? tune.logoInset ?? 48 * sc,
     authorRight: 348 * sx,
     authorBottom: 48 * sy,
     authorGap: 29 * aS,
@@ -164,6 +237,124 @@ function geom(fmt: FormatKey, d: BuildDoc) {
     showRip: F.rip && d.showRip !== false,
     showLogo: F.logo && d.showLogo !== false,
   }
+}
+
+type Geom = ReturnType<typeof geom>
+
+/** The build mode logo's box. Its file is about 2.8:1, used until it loads. */
+function logoBox(g: Geom): Rect {
+  const lg = loadedImage(ASSETS.buildLogo)
+  const w = g.logoH * (lg ? lg.naturalWidth / lg.naturalHeight : 2.8)
+  return { x: g.W - g.logoInsetX - w, y: g.logoInset, w, h: g.logoH }
+}
+
+/** Where the authors' rows start, top left (null when this size has none). */
+function authorsBox(d: BuildDoc, g: Geom) {
+  const people = authorsOf(d)
+  if (!g.showAuthor || !people.length) return null
+  // Stacked rows share one left edge (the widest row keeps the template's right margin).
+  const names = people.map((n) => measure(n, SEMIBOLD, g.authorSize) + g.authorSize * 0.2)
+  const rowH = Math.max(g.avatar, g.authorSize * 1.2)
+  return {
+    x: g.W - g.authorRight - (g.avatar + g.authorGap + Math.max(...names)),
+    y: g.H - g.authorBottom - people.length * rowH - (people.length - 1) * g.avatar * 0.18,
+  }
+}
+
+/**
+ * The paper rip's torn edge: up to this far across (of its width), the paper starts no higher than
+ * this far down its image. Read from the file's alpha, so redo it if the rip changes.
+ */
+const RIP_EDGE: [across: number, down: number][] = [
+  [0.38, 0.43],
+  [0.475, 0.38],
+  [0.5, 0.32],
+  [0.525, 0.28],
+  [0.55, 0.185],
+  [0.575, 0.14],
+  [0.6, 0.115],
+  [0.625, 0.06],
+  [1, 0.03],
+]
+/** The paper rip's height for its width (388 / 2882). */
+const RIP_RATIO = 0.1346
+
+/** The title at the size asked for, or the largest that fits (never shrunk below 100%). */
+function fitTitle(d: BuildDoc, fmt: FormatKey, g: Geom) {
+  const { all, one } = titleSizeOf(d, fmt)
+  const want = (all / 100) * (one / 100)
+  const logo = logoBox(g)
+  const safeW = g.W - 2 * g.padX
+  const besideW = Math.min(safeW, logo.x - 0.02 * g.W - g.padX)
+  const bottom = g.H * 0.93
+  const authors = authorsBox(d, g)
+  const ripTop = g.H - g.W * RIP_RATIO
+  /** How far right a line can reach before the paper rip or the authors cover it. */
+  const clearOf = (lineBottom: number) => {
+    let x = g.W
+    if (g.showRip) {
+      const covered = RIP_EDGE.findIndex(([, y]) => ripTop + y * g.W * RIP_RATIO < lineBottom)
+      if (covered >= 0) x = covered ? RIP_EDGE[covered - 1]![0] * g.W : 0
+    }
+    if (authors && lineBottom > authors.y) x = Math.min(x, authors.x - 0.02 * g.W)
+    return x
+  }
+  const whole = titleItems(d.title, d.hlText, false)
+  const split = titleItems(d.title, d.hlText, true)
+
+  // The template's wrapping, widening with the text.
+  const plain = (k: number) =>
+    layoutTitle(
+      d.title,
+      d.hlText,
+      g.titleSize * k,
+      k > 1 ? Math.max(g.titleMaxW, Math.min(safeW, g.titleMaxW * k)) : g.titleMaxW,
+    )
+  const tryAt = (k: number) => {
+    const size = g.titleSize * k
+    const lh = size * 1.05
+    const besideLogo = (i: number) => g.showLogo && g.padTop + i * lh < logo.y + logo.h
+    // Lines beside the logo stop short of it; lines below it get the full safe width.
+    const limit = (i: number) =>
+      Math.min(besideLogo(i) ? besideW : safeW, clearOf(g.padTop + (i + 1) * lh) - g.padX)
+    const fits = (lines: Line[]) =>
+      g.padTop + lines.length * lh <= bottom && lines.every((l, i) => l.w <= limit(i) + 0.5)
+    const L = plain(k)
+    // Up to 100% the title keeps the template's wrapping, unless that runs into the logo.
+    if (k <= 1 ? L.lines.every((l, i) => !besideLogo(i) || g.padX + l.w <= logo.x) : fits(L.lines))
+      return L
+    for (const paras of [whole, split]) {
+      let lines = wrapItems(paras, size, limit)
+      if (!fits(lines)) continue
+      // Even out the lines without adding one.
+      for (let step = 19; step >= 12; step--) {
+        const tighter = wrapItems(paras, size, (i) => (limit(i) * step) / 20)
+        if (tighter.length > lines.length || !fits(tighter)) break
+        lines = tighter
+      }
+      return { ...L, lines }
+    }
+    return null
+  }
+
+  let k = want
+  let L = tryAt(k)
+  while (k > 1 && !L) {
+    k = Math.max(1, k - 0.02)
+    L = tryAt(k)
+  }
+  return { ...(L ?? plain(k)), size: g.titleSize * k, capped: k < want - 0.001 }
+}
+
+/** Whether the title stopped growing before the size asked for, and whether it's over the logo. */
+export function titleFit(d: BuildDoc, fmt: FormatKey): { capped: boolean; overLogo: boolean } {
+  const g = geom(fmt, d)
+  const { lines, size, capped } = fitTitle(d, fmt, g)
+  const logo = logoBox(g)
+  const overLogo =
+    g.showLogo &&
+    lines.some((l, i) => g.padX + l.w > logo.x && g.padTop + i * size * 1.05 < logo.y + logo.h)
+  return { capped, overLogo }
 }
 
 export interface DrawResult {
@@ -214,14 +405,14 @@ export function drawPost(
     const lg = loadedImage(ASSETS.buildLogo)
     if (lg) {
       const lw = (g.logoH * lg.naturalWidth) / lg.naturalHeight
-      ctx.drawImage(lg, W - g.logoInset - lw, g.logoInset, lw, g.logoH)
+      ctx.drawImage(lg, W - g.logoInsetX - lw, g.logoInset, lw, g.logoH)
     }
   }
 
   // 3 Title
-  const size = g.titleSize
   const hl = HL[d.highlight] ?? HL.purple
-  const L = layoutTitle(d.title, d.hlText, size, g.titleMaxW)
+  const L = fitTitle(d, fmt, g)
+  const size = L.size
   const vm = vMetrics(SEMIBOLD, size)
   const lh = size * 1.05
   L.lines.forEach((line, li) => {
@@ -297,11 +488,7 @@ export function drawPost(
     const apad = as * 0.1
     const rowH = Math.max(av, as * 1.2)
     const rowGap = av * 0.18
-    // Stacked rows share one left edge (the widest row keeps the template's right margin).
-    let widest = 0
-    for (const n of people)
-      widest = Math.max(widest, av + g.authorGap + measure(n, SEMIBOLD, as) + apad * 2)
-    const x0 = W - g.authorRight - widest
+    const x0 = authorsBox(d, g)!.x
     people.forEach((who, pi) => {
       const nameW = measure(who, SEMIBOLD, as) + apad * 2
       const rowBottom = H - g.authorBottom - (people.length - 1 - pi) * (rowH + rowGap)
